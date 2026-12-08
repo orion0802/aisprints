@@ -35,3 +35,15 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+	const fields: Record<string, string> = {};
+	for (const issue of error.issues) {
+		const key = issue.path[0];
+		if (typeof key !== "string" || fields[key]) {
+			continue;
+		}
+		fields[key] = issue.message;
+	}
+	return fields;
+}

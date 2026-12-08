@@ -326,7 +326,7 @@ Write these while `password.ts`, `auth.ts`, and `users.ts` are still missing, th
 - Password helper and auth schemas.
 - Colocated tests, green after a confirmed red run.
 
-### Phase 3: Auth endpoints - PLANNED
+### Phase 3: Auth endpoints - DONE
 
 **Objective**: Register, login, and logout respond as specified, using the user service for register and login.
 
@@ -486,17 +486,17 @@ await db
 ## Acceptance Criteria
 
 - [x] A local D1 migration creates `users` with the columns and unique constraints in this PRD.
-- [ ] Registering with a new username and email returns 201 and a user object that has no `password_hash`.
+- [x] Registering with a new username and email returns 201 and a user object that has no `password_hash`.
 - [ ] The `users` row stores the 64-character hex hash and not the plaintext password.
-- [ ] Registering the same username again returns 409. Registering the same email again returns 409.
+- [x] Registering the same username again returns 409. Registering the same email again returns 409.
 - [ ] A user whose username and email are the same string can register, as long as that string is unique in each column.
 - [ ] Login with the matching username and password returns 200 and navigates to `/questions`.
-- [ ] Login with a wrong password, or a username that does not exist, returns 401 with the same error message.
+- [x] Login with a wrong password, or a username that does not exist, returns 401 with the same error message.
 - [ ] The register and login request bodies contain `passwordHash` and do not contain the plaintext password.
 - [ ] Logout returns 200 and navigates to `/login`, without setting a cookie.
 - [ ] `/questions` shows the stub copy and a logout control, and does not offer question editing.
 - [x] Update and delete exist on the user service and have no HTTP route in this phase.
-- [ ] `npm run lint` and `npm run build` succeed.
+- [x] `npm run lint` and `npm run build` succeed.
 - [ ] `npm test` is green for the Phase 1 schema tests, the Phase 2 service tests, the Phase 3 route tests, and the Phase 4 component tests.
 - [ ] Each of those suites was run and observed failing before the implementation that made it pass.
 
@@ -578,13 +578,13 @@ No implementation issues yet. Add an entry here when a bug is found and fixed, u
 ## Current Status
 
 **Last Updated**: December 8, 2026
-**Current Phase**: Phase 2 - User service
+**Current Phase**: Phase 3 - Auth endpoints
 **Status**: DONE, committed to `feature/register-login-logout`
-**Next Steps**: Do not start Phase 3 until directed. The `esbuild` dev dependency is included in the Phase 2 commit because it shares `package.json` and `package-lock.json` with `zod`.
+**Next Steps**: Do not start Phase 4 until directed.
 
-Phase 2 evidence:
+Phase 3 evidence:
 
-- Red run, before the modules existed: `src/lib/password.test.ts`, `src/lib/validation/auth.test.ts`, and `src/lib/services/users.test.ts` failed to resolve their imports. Phase 1's 3 tests stayed green.
-- Green run after implementation: `npm test` — 4 files, 15 tests passed.
-- `npm run lint` succeeded. `npm run build` succeeded.
-- `zod` was added for the auth schemas. No migration was created and nothing was deployed.
+- Red run, before the route files existed: `src/app/api/auth/register/route.test.ts`, `login/route.test.ts`, and `logout/route.test.ts` failed to resolve `./route`. The previous 15 tests stayed green.
+- Green run after implementation: `npm test` — 7 files, 26 tests passed.
+- `npm run lint` succeeded. `npm run build` succeeded. The build lists `POST` routes `/api/auth/register`, `/api/auth/login`, and `/api/auth/logout`.
+- No migration was created and nothing was deployed. These tests mock D1 and the user service, so they do not prove a real database insert.
