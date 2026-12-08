@@ -285,7 +285,7 @@ Applying the migration is outside Vitest. The green file tests do not prove the 
 - Local D1 has the `users` table.
 - `migrations/create-users.test.ts` is green, after having been red.
 
-### Phase 2: User service - PLANNED
+### Phase 2: User service - DONE
 
 **Objective**: Server code can create, read, update, and delete users without leaking the password hash to callers that should not see it.
 
@@ -495,7 +495,7 @@ await db
 - [ ] The register and login request bodies contain `passwordHash` and do not contain the plaintext password.
 - [ ] Logout returns 200 and navigates to `/login`, without setting a cookie.
 - [ ] `/questions` shows the stub copy and a logout control, and does not offer question editing.
-- [ ] Update and delete exist on the user service and have no HTTP route in this phase.
+- [x] Update and delete exist on the user service and have no HTTP route in this phase.
 - [ ] `npm run lint` and `npm run build` succeed.
 - [ ] `npm test` is green for the Phase 1 schema tests, the Phase 2 service tests, the Phase 3 route tests, and the Phase 4 component tests.
 - [ ] Each of those suites was run and observed failing before the implementation that made it pass.
@@ -578,13 +578,13 @@ No implementation issues yet. Add an entry here when a bug is found and fixed, u
 ## Current Status
 
 **Last Updated**: December 8, 2026
-**Current Phase**: Phase 1 - Database
-**Status**: DONE, waiting for review
-**Next Steps**: Stop for review. Do not start Phase 2, and do not commit, branch, or push until directed. When directed, use one feature branch for this feature and add one commit and one push for Phase 1. Phase 2 then starts with its tests, confirmed red, before any service code.
+**Current Phase**: Phase 2 - User service
+**Status**: DONE, committed to `feature/register-login-logout`
+**Next Steps**: Do not start Phase 3 until directed. The `esbuild` dev dependency is included in the Phase 2 commit because it shares `package.json` and `package-lock.json` with `zod`.
 
-Phase 1 evidence:
+Phase 2 evidence:
 
-- `npm test`: 1 file, 3 tests passed (`migrations/create-users.test.ts`).
-- `npx wrangler d1 migrations list marksquizmaker --local`: no migrations left to apply.
-- Local `users` table matches the PRD: primary key `id`, unique `username` and `email`, plus `first_name`, `last_name`, `password_hash`, `created_at`, and `updated_at`. Unique indexes `idx_users_username` and `idx_users_email` are present.
-- The red run for these tests was not repeated in the December 8 review, because the migration and binding were already in the working tree. The suite is green against those files.
+- Red run, before the modules existed: `src/lib/password.test.ts`, `src/lib/validation/auth.test.ts`, and `src/lib/services/users.test.ts` failed to resolve their imports. Phase 1's 3 tests stayed green.
+- Green run after implementation: `npm test` — 4 files, 15 tests passed.
+- `npm run lint` succeeded. `npm run build` succeeded.
+- `zod` was added for the auth schemas. No migration was created and nothing was deployed.
