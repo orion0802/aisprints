@@ -43,7 +43,7 @@ We believe that a simple register, login, and logout flow, backed by a hashed-pa
 
 ## Technical Requirements
 
-The app runs on Next.js 16 (App Router) and Cloudflare Workers via `@opennextjs/cloudflare`. D1 is not configured yet. This feature adds it. No authentication library is installed, and this phase does not add one.
+The app runs on Next.js 16 (App Router) and Cloudflare Workers via `@opennextjs/cloudflare` 1.20.2. D1 is configured. The Worker name in `wrangler.jsonc` is `marksquizmaker`, and the `DB` binding points at that database. No authentication library is installed, and this phase does not add one.
 
 Project convention prefers Server Actions for form posts. These three operations are route handlers anyway, because the product decision is an HTTP POST that carries the password hash.
 
@@ -160,7 +160,11 @@ The service receives `DB` from the caller. The route handler obtains it with `ge
 
 ### User Interface Requirements
 
-Shared form controls come from the existing shadcn/ui set (`input`, `label`, `button`, `card`, `field`). Pages that hold form state are client components. They hash the password in the browser with `crypto.subtle.digest('SHA-256', ...)` and POST the hex string. The plaintext password stays in component state and is never written to the request body, `localStorage`, or the console.
+Login and register use the shadcn login and signup blocks. Each page is a centered column (`flex min-h-svh w-full items-center justify-center p-6 md:p-10`) with a `max-w-sm` wrapper. The forms are client components in `src/components/login-form.tsx` (`LoginForm`) and `src/components/signup-form.tsx` (`SignupForm`). The pages that render them are `src/app/login/page.tsx` and `src/app/register/page.tsx`. Register stays at `/register`; there is no `/signup` route.
+
+Both forms are built from the existing shadcn/ui set: `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `Field`, `FieldGroup`, `FieldLabel`, `FieldDescription`, `FieldError`, `Input`, and `Button`. `cn` comes from `@/lib/utils`. The blocks' Google buttons and the login block's "Forgot your password?" link are not part of this feature. Do not add them.
+
+The forms hash the password in the browser with `crypto.subtle.digest('SHA-256', ...)` and POST the hex string. The plaintext password stays in component state and is never written to the request body, `localStorage`, or the console.
 
 Hashing helper: `src/lib/password.ts`, with a function safe to import from a client component. It must not import the user service or D1.
 
@@ -177,17 +181,28 @@ Field rules:
 | Password | Required, 8–128 characters. Used only to compute the hash. A confirmation input must match before register submits. The confirmation is not sent. |
 | Password hash | 64-character lowercase hex. This is what the endpoints accept. |
 
+The user service still accepts a row whose username and email are the same string. The register schema cannot: a username allows only letters, digits, and underscores, and an email must contain one `@` and a dot in the domain. No single string passes both checks, so the form and `POST /api/auth/register` will not create that row. The acceptance criterion stays open. Do not loosen either rule to make the criterion pass.
+
 #### Register (`/register`)
 
-- Fields: first name, last name, username, email, password, confirm password.
-- Submit hashes the password, POSTs `/api/auth/register`, and on 201 navigates to `/questions`.
-- 409 and 400 responses render the returned message on the form. A 500 renders a generic failure message.
+`SignupForm` is the signup card, with the account fields this feature requires instead of a single full-name input.
+
+- Card title: "Create an account." Description: "Enter your information below to create your account."
+- Fields, in order: first name, last name, username, email, password, confirm password. Email, password, and confirm password keep the block's helper text (contact use, at least 8 characters, and please confirm).
+- Submit control: "Create Account." It hashes the password, POSTs `/api/auth/register`, and on 201 navigates to `/questions`.
+- A confirmation that does not match shows "Passwords do not match." and does not call `fetch`.
+- 409 and 400 responses render the returned message on the form. A 500 renders "Something went wrong. Please try again."
+- Footer link: "Sign in" points at `/login`. There is no "Sign up with Google" button.
 
 #### Login (`/login`)
 
-- Fields: username, password.
+`LoginForm` is the login card. The identifier is the username, not the email field from the original block.
+
+- Card title: "Login to your account." Description: "Enter your username and password to continue."
+- Fields: username, password. Submit control: "Login."
 - Submit hashes the password, POSTs `/api/auth/login`, and on 200 navigates to `/questions`.
 - 401 renders "Invalid username or password."
+- Footer link: "Sign up" points at `/register`. There is no "Forgot your password?" link and no "Login with Google" button.
 
 #### Logout
 
@@ -366,7 +381,7 @@ Route tests import each `POST` handler and pass a `Request`. They mock `getCloud
 - Register and login responses omit `password_hash`.
 - Colocated route tests, green after a confirmed red run.
 
-### Phase 4: Pages - PLANNED
+### Phase 4: Pages - DONE
 
 **Objective**: A teacher can register, land on the question stub, log out, and log in again.
 
@@ -423,8 +438,10 @@ Render the client forms with Testing Library. Mock `fetch` and `next/navigation`
 - `src/app/api/auth/register/route.ts` — create account.
 - `src/app/api/auth/login/route.ts` — compare hashes.
 - `src/app/api/auth/logout/route.ts` — acknowledge logout.
-- `src/app/register/page.tsx` — registration form.
-- `src/app/login/page.tsx` — login form.
+- `src/components/signup-form.tsx` — register card. Client form posted to `/api/auth/register`.
+- `src/components/login-form.tsx` — login card. Client form posted to `/api/auth/login`.
+- `src/app/register/page.tsx` — centered page that renders `SignupForm`.
+- `src/app/login/page.tsx` — centered page that renders `LoginForm`.
 - `src/app/questions/page.tsx` — MCQ stub.
 - `src/app/page.tsx` — links to register and login.
 - `vitest.config.ts` — Vitest, jsdom, and the `@/` alias.
@@ -487,18 +504,18 @@ await db
 
 - [x] A local D1 migration creates `users` with the columns and unique constraints in this PRD.
 - [x] Registering with a new username and email returns 201 and a user object that has no `password_hash`.
-- [ ] The `users` row stores the 64-character hex hash and not the plaintext password.
+- [x] The `users` row stores the 64-character hex hash and not the plaintext password.
 - [x] Registering the same username again returns 409. Registering the same email again returns 409.
-- [ ] A user whose username and email are the same string can register, as long as that string is unique in each column.
-- [ ] Login with the matching username and password returns 200 and navigates to `/questions`.
+- [ ] A user whose username and email are the same string can register, as long as that string is unique in each column. Open: the service allows it, and the username and email rules together do not. See Field rules.
+- [x] Login with the matching username and password returns 200 and navigates to `/questions`.
 - [x] Login with a wrong password, or a username that does not exist, returns 401 with the same error message.
-- [ ] The register and login request bodies contain `passwordHash` and do not contain the plaintext password.
-- [ ] Logout returns 200 and navigates to `/login`, without setting a cookie.
-- [ ] `/questions` shows the stub copy and a logout control, and does not offer question editing.
+- [x] The register and login request bodies contain `passwordHash` and do not contain the plaintext password.
+- [x] Logout returns 200 and navigates to `/login`, without setting a cookie.
+- [x] `/questions` shows the stub copy and a logout control, and does not offer question editing.
 - [x] Update and delete exist on the user service and have no HTTP route in this phase.
 - [x] `npm run lint` and `npm run build` succeed.
-- [ ] `npm test` is green for the Phase 1 schema tests, the Phase 2 service tests, the Phase 3 route tests, and the Phase 4 component tests.
-- [ ] Each of those suites was run and observed failing before the implementation that made it pass.
+- [x] `npm test` is green for the Phase 1 schema tests, the Phase 2 service tests, the Phase 3 route tests, and the Phase 4 component tests.
+- [x] Each of those suites was run and observed failing before the implementation that made it pass.
 
 ## Success Metrics
 
@@ -512,15 +529,16 @@ await db
 
 ### External Dependencies
 
-- Cloudflare D1 — SQLite database for `users`. Not configured in this repo yet. Created with Wrangler and bound as `DB`.
+- Cloudflare D1 — SQLite database for `users`. Created with Wrangler and bound as `DB`. The user applied `0001_create-users.sql` to the remote database on December 8. Agents do not apply remote migrations and do not deploy.
 - Web Crypto `crypto.subtle.digest` — SHA-256 in the browser. Built into the Workers runtime and modern browsers. No package.
+- `esbuild` `^0.27.7` — direct devDependency. `@opennextjs/cloudflare` 1.20.2 imports it from the build CLI but lists it only as its own devDependency, so npm does not install it for this app. Do not upgrade the adapter to 1.20.20 to pick up that dependency: that release wants `next@>=16.4.5` and `wrangler@^4.148.0`.
 
 ### Internal Dependencies
 
 - `@opennextjs/cloudflare` `getCloudflareContext()` — how route handlers obtain `env.DB`. Already installed.
 - `src/lib/services/users.ts` — to be created. Sole database access for this feature.
-- `zod` — not installed. Add it at the start of Phase 2 so the schema tests and the route handlers can validate untrusted input.
-- Vitest, added at the start of Phase 1, before any feature tests: `vitest`, `@vitejs/plugin-react`, `@testing-library/react`, `@testing-library/user-event`, `jsdom`, and `vite-tsconfig-paths`. All are dev dependencies. No other test package is required.
+- `zod` — installed. Used by the auth schemas and the route handlers. No other validation package.
+- Vitest, installed at the start of Phase 1: `vitest`, `@vitejs/plugin-react`, `@testing-library/react`, `@testing-library/user-event`, `jsdom`, and `vite-tsconfig-paths`. All are dev dependencies. `@testing-library/jest-dom` is not installed; component tests use Vitest assertions. `npm test` is separate from `npm run deploy`, which only builds and deploys.
 
 ### Environment
 
@@ -559,7 +577,17 @@ await db
 
 ## Troubleshooting Guide
 
-No implementation issues yet. Add an entry here when a bug is found and fixed, using the form: Problem, Cause, Solution, and a `file:line` reference.
+- **Problem**: `npm run deploy` fails before upload with `Cannot find package 'esbuild'` from `@opennextjs/cloudflare/dist/cli/build/bundle-server.js`.
+- **Cause**: Adapter 1.20.2 imports `esbuild` but does not declare it as a runtime dependency, so a normal install omits it.
+- **Solution**: Depend on `esbuild` directly at `^0.27.7`. See Dependencies.
+
+- **Problem**: `npm run deploy` fails during `next build` with `ENOTEMPTY: directory not empty, rmdir '.next/build'`.
+- **Cause**: Next tries to remove a leftover `.next/build` directory that still contains `chunks`. This is not an application compile error.
+- **Solution**: Stop `next dev` if it is running, delete `/Users/markwilhelm/Documents/personal_git/aisprints/.next`, and run the deploy again.
+
+- **Problem**: A deploy log shows no test output.
+- **Cause**: `npm run deploy` does not run Vitest.
+- **Solution**: Run `npm test` separately.
 
 ## Notes for AI Agents
 
@@ -568,19 +596,39 @@ No implementation issues yet. Add an entry here when a bug is found and fixed, u
 3. The password in the database is the browser SHA-256 hex string. Do not hash it again. Do not store or POST the plaintext password.
 4. Put SQL in `src/lib/services/users.ts` only. Use prepared statements with `?1`, `?2`, and read rows with `all()`.
 5. Apply D1 migrations locally only. Do not deploy.
-6. Add the Vitest packages at the start of Phase 1 and `zod` at the start of Phase 2. Do not add a password-hashing package or `@cloudflare/vitest-pool-workers`.
+6. Vitest and `zod` are already installed. `esbuild` is a direct devDependency for the OpenNext build. Do not add a password-hashing package, `@testing-library/jest-dom`, or `@cloudflare/vitest-pool-workers`. Do not upgrade `@opennextjs/cloudflare` to pull `esbuild` in.
 7. For each phase, write the tests listed in that phase, run `npm test`, and confirm they fail before writing the implementation. Then make them pass. Do not delete or loosen a test to get a green run.
 8. Update the phase status markers, Technical Implementation Details, and acceptance checkboxes as work lands.
 9. Record bugs you fix in Troubleshooting Guide.
 10. Verify UI behavior in the browser. Verify D1 behavior with `npm run preview`. Unit tests do not substitute for that check.
-11. Stop at the end of each phase for review. Do not commit, create a branch, or push until the user directs it. When directed, use one feature branch for this feature and add one commit and one push per completed phase.
+11. Stop at the end of each phase for review. Do not commit, create a branch, or push until the user directs it. The feature branch is `feature/register-login-logout`. Add one commit and one push per completed phase on that branch. The user applies remote migrations and production deploys.
+
+## Decisions
+
+- **Branch**. All phases land on `feature/register-login-logout`. Phases 1–3 are pushed: `c6d7eaa` (local `users` table and Vitest), `19cc873` (user service, password helper, auth schemas, and the `esbuild` devDependency), and `d4a8e58` (register, login, and logout endpoints). Phase 4, the pages, is committed and pushed on this same branch.
+- **Production database**. The user applied `migrations/0001_create-users.sql` to the remote `marksquizmaker` database on December 8. Agents do not run that apply again and do not run `npm run deploy`.
+- **OpenNext build**. Keep `@opennextjs/cloudflare` at 1.20.2 and depend on `esbuild` `^0.27.7` directly.
+- **Forms**. Use the shadcn login and signup cards. Login identifies the teacher by username. Register collects first name, last name, and username. Google sign-in and password reset stay out.
+- **Same string for username and email**. Allowed in `createUser`. Rejected by the shared field rules, so the register form and route will not accept it. Leave that acceptance criterion unchecked.
+- **Tests and deploy**. `npm test` is not part of `npm run deploy`. Component tests do not use `@testing-library/jest-dom`.
 
 ## Current Status
 
 **Last Updated**: December 8, 2026
-**Current Phase**: Phase 3 - Auth endpoints
+**Current Phase**: Phase 4 - Pages
 **Status**: DONE, committed to `feature/register-login-logout`
-**Next Steps**: Do not start Phase 4 until directed.
+**Next Steps**: Phase 4 is the last phase of this feature. Do not start a new feature until directed.
+
+Phase 4 evidence:
+
+- Red run, before the pages existed: login, register, and questions tests could not resolve their modules. The home test failed because the starter page had no Register or Log in links. The previous 26 tests stayed green.
+- Green run after implementation: `npm test` — 11 files, 36 tests passed.
+- `npm run lint` succeeded. `npm run build` succeeded. Routes include `/`, `/register`, `/login`, and `/questions`.
+- Browser walkthrough on `npm run dev`: mismatched passwords stayed on `/register` and showed "Passwords do not match." A matching register for `ada_phase4` landed on `/questions`. Log out landed on `/login`. A wrong password showed "Invalid username or password" and stayed on `/login`. The matching password landed on `/questions`.
+- Local D1 row for `ada_phase4` stores `password_hash` `5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8`, not the plaintext password.
+- `npm run preview` on `http://localhost:8787` registered `preview_ada` with 201 and no `password_hash` in the response. Login with the same hash returned 200. A different hash returned 401. Registering that username again returned 409. The local row stores the same 64-character hash.
+- The UI section now records the shadcn login and signup cards, including the username field, split first and last name, and the omission of Google and password reset.
+- No migration was created and nothing was deployed.
 
 Phase 3 evidence:
 
