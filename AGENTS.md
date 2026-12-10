@@ -11,9 +11,9 @@ the problem, the primary user, and the current state. Two or three sentences.
 Keep it current. An out-of-date description here misleads every future conversation.
 -->
 
-This is an unmodified AISprints starter. No application features have been built yet.
-The technical PRD in `ai-workspace/` is the source of truth for what is being built and
-for the current phase of work.
+Quiz Maker is a shared bank of multiple-choice questions for teachers. Teachers can
+register, log in, and log out, then create, edit, preview, and delete questions.
+The technical PRD in `ai-workspace/` describes the account work.
 
 ## Stack
 

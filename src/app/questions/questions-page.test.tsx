@@ -1,49 +1,46 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import QuestionsPage from "./page";
+vi.mock("@opennextjs/cloudflare", () => ({
+	getCloudflareContext: vi.fn(),
+}));
 
-const push = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/services/questions", () => ({
+	listQuestions: vi.fn(),
+}));
 
-vi.mock("next/navigation", () => ({
-	useRouter: () => ({ push }),
+vi.mock("@/components/question-list", () => ({
+	QuestionList: ({ questions }: { questions: unknown[] }) => (
+		<div>Question list ({questions.length})</div>
+	),
 }));
 
 describe("questions page", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		vi.stubGlobal("fetch", vi.fn());
-	});
+	it("loads the bank and renders the list", async () => {
+		const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+		const { listQuestions } = await import("@/lib/services/questions");
+		vi.mocked(getCloudflareContext).mockReturnValue({
+			env: { DB: { binding: "DB" } },
+		} as unknown as ReturnType<typeof getCloudflareContext>);
+		vi.mocked(listQuestions).mockResolvedValue([
+			{
+				id: "q1",
+				name: "Photosynthesis",
+				description: "",
+				choiceA: "Sunlight",
+				choiceB: "Gravity",
+				choiceC: "Sound",
+				choiceD: "Magnetism",
+				correctChoice: "A",
+				createdAt: "2026-12-10 12:00:00",
+				updatedAt: "2026-12-10 12:00:00",
+			},
+		]);
 
-	it("shows the next-sprint stub and a log out button", () => {
-		render(<QuestionsPage />);
+		const { default: QuestionsPage } = await import("./page");
+		render(await QuestionsPage());
 
-		expect(
-			screen.getByText(/multiple-choice question bank will be built in the next sprint/i)
-				.textContent,
-		).toMatch(/next sprint/i);
-		expect(screen.getByRole("button", { name: "Log out" }).textContent).toBe("Log out");
-	});
-
-	it("does not offer a control for adding or saving a question", () => {
-		render(<QuestionsPage />);
-
-		expect(screen.queryByRole("button", { name: /add|save/i })).toBeNull();
-		expect(screen.queryByRole("textbox", { name: /question/i })).toBeNull();
-	});
-
-	it("logs out and navigates to login", async () => {
-		const user = userEvent.setup();
-		vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-		render(<QuestionsPage />);
-
-		await user.click(screen.getByRole("button", { name: "Log out" }));
-
-		expect(fetch).toHaveBeenCalledTimes(1);
-		const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
-		expect(url).toBe("/api/auth/logout");
-		expect(init).toMatchObject({ method: "POST" });
-		expect(push).toHaveBeenCalledWith("/login");
+		expect(screen.getByText("Question list (1)").textContent).toBe("Question list (1)");
+		expect(listQuestions).toHaveBeenCalledWith({ binding: "DB" });
 	});
 });
