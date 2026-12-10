@@ -12,8 +12,11 @@ Keep it current. An out-of-date description here misleads every future conversat
 -->
 
 Quiz Maker is a shared bank of multiple-choice questions for teachers. Teachers can
-register, log in, and log out, then create, edit, preview, and delete questions.
-The technical PRD in `ai-workspace/` describes the account work.
+register, log in, and log out, then create, edit, preview, try, and delete questions.
+Each question is an MCQ row, its choices live in a separate table (two to six choices),
+and each try is stored as an attempt. Account behavior is specified in
+`ai-workspace/registerloginlogoutprd.md`. Question-bank behavior is specified in
+`ai-workspace/mcdCrudPRD.md`.
 
 ## Stack
 

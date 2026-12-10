@@ -4,7 +4,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 import { QuestionPreview } from "@/components/question-preview";
 import { buttonVariants } from "@/components/ui/button";
-import { getQuestion } from "@/lib/services/questions";
+import { getMcq } from "@/lib/services/mcqs";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export default async function PreviewQuestionPage({
 }) {
 	const { id } = await params;
 	const { env } = getCloudflareContext();
-	const question = await getQuestion(env.DB, id);
+	const question = await getMcq(env.DB, id);
 	if (!question) {
 		notFound();
 	}

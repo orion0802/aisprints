@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { QuestionList } from "@/components/question-list";
-import type { Question } from "@/lib/validation/questions";
+import type { McqSummary } from "@/lib/validation/mcqs";
 
 const push = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
@@ -27,15 +27,10 @@ vi.mock("next/link", () => ({
 	),
 }));
 
-const question: Question = {
+const question: McqSummary = {
 	id: "q1",
 	name: "Photosynthesis",
 	description: "How plants make food",
-	choiceA: "Sunlight",
-	choiceB: "Gravity",
-	choiceC: "Sound",
-	choiceD: "Magnetism",
-	correctChoice: "A",
 	createdAt: "2026-12-10 12:00:00",
 	updatedAt: "2026-12-10 12:00:00",
 };
@@ -82,6 +77,9 @@ describe("question list", () => {
 		expect(screen.getByRole("menuitem", { name: "Preview" }).getAttribute("href")).toBe(
 			"/questions/q1",
 		);
+		expect(screen.getByRole("menuitem", { name: "Try" }).getAttribute("href")).toBe(
+			"/questions/q1/try",
+		);
 		expect(screen.getByRole("menuitem", { name: "Delete" }).textContent).toBe("Delete");
 	});
 
@@ -99,7 +97,7 @@ describe("question list", () => {
 
 		expect(fetch).toHaveBeenCalledTimes(1);
 		const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
-		expect(url).toBe("/api/questions/q1");
+		expect(url).toBe("/api/mcqs/q1");
 		expect(init).toMatchObject({ method: "DELETE" });
 		expect(refresh).toHaveBeenCalledTimes(1);
 	});

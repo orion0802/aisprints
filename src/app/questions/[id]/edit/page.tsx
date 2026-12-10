@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 import { QuestionForm } from "@/components/question-form";
-import { getQuestion } from "@/lib/services/questions";
+import { getMcq } from "@/lib/services/mcqs";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export default async function EditQuestionPage({
 }) {
 	const { id } = await params;
 	const { env } = getCloudflareContext();
-	const question = await getQuestion(env.DB, id);
+	const question = await getMcq(env.DB, id);
 	if (!question) {
 		notFound();
 	}

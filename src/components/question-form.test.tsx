@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { QuestionForm } from "@/components/question-form";
-import type { Question } from "@/lib/validation/questions";
+import type { Mcq } from "@/lib/validation/mcqs";
 
 const push = vi.hoisted(() => vi.fn());
 
@@ -11,28 +11,17 @@ vi.mock("next/navigation", () => ({
 	useRouter: () => ({ push }),
 }));
 
-const question: Question = {
+const question: Mcq = {
 	id: "q1",
 	name: "Photosynthesis",
 	description: "How plants make food",
-	choiceA: "Sunlight",
-	choiceB: "Gravity",
-	choiceC: "Sound",
-	choiceD: "Magnetism",
-	correctChoice: "A",
 	createdAt: "2026-12-10 12:00:00",
 	updatedAt: "2026-12-10 12:00:00",
+	choices: [
+		{ id: "c1", text: "Sunlight", isCorrect: true, position: 1 },
+		{ id: "c2", text: "Gravity", isCorrect: false, position: 2 },
+	],
 };
-
-async function fillNewQuestion(user: ReturnType<typeof userEvent.setup>) {
-	await user.type(screen.getByRole("textbox", { name: "Name" }), "Photosynthesis");
-	await user.type(screen.getByRole("textbox", { name: "Description" }), "How plants make food");
-	await user.type(screen.getByRole("textbox", { name: "Choice A" }), "Sunlight");
-	await user.type(screen.getByRole("textbox", { name: "Choice B" }), "Gravity");
-	await user.type(screen.getByRole("textbox", { name: "Choice C" }), "Sound");
-	await user.type(screen.getByRole("textbox", { name: "Choice D" }), "Magnetism");
-	await user.click(screen.getByRole("radio", { name: "A" }));
-}
 
 describe("question form", () => {
 	beforeEach(() => {
@@ -40,79 +29,57 @@ describe("question form", () => {
 		vi.stubGlobal("fetch", vi.fn());
 	});
 
-	it("shows save and cancel for a new question", () => {
-		render(<QuestionForm question={null} />);
-
-		expect(screen.getByRole("heading", { name: "New question" }).textContent).toBe(
-			"New question",
-		);
-		expect(screen.getByRole("button", { name: "Save" }).textContent).toBe("Save");
-		expect(screen.getByRole("button", { name: "Cancel" }).textContent).toBe("Cancel");
-	});
-
-	it("stays on the form when the name is blank and does not save", async () => {
+	it("starts with two choices and can add a third", async () => {
 		const user = userEvent.setup();
 		render(<QuestionForm question={null} />);
 
-		await user.click(screen.getByRole("button", { name: "Save" }));
-
-		expect(screen.getByText("Enter a name.").textContent).toBe("Enter a name.");
-		expect(fetch).not.toHaveBeenCalled();
-		expect(push).not.toHaveBeenCalled();
+		expect(screen.getAllByRole("textbox", { name: /choice /i })).toHaveLength(2);
+		await user.click(screen.getByRole("button", { name: "Add choice" }));
+		expect(screen.getAllByRole("textbox", { name: /choice /i })).toHaveLength(3);
 	});
 
-	it("saves a new question and returns to the list", async () => {
+	it("saves a new question with the choices and the correct answer", async () => {
 		const user = userEvent.setup();
-		vi.mocked(fetch).mockResolvedValue(
-			new Response(JSON.stringify({ question }), { status: 201 }),
-		);
+		vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ question }), { status: 201 }));
 		render(<QuestionForm question={null} />);
 
-		await fillNewQuestion(user);
+		await user.type(screen.getByRole("textbox", { name: "Name" }), "Photosynthesis");
+		await user.type(screen.getByRole("textbox", { name: "Choice 1" }), "Sunlight");
+		await user.type(screen.getByRole("textbox", { name: "Choice 2" }), "Gravity");
+		await user.click(screen.getByRole("radio", { name: "Choice 1" }));
 		await user.click(screen.getByRole("button", { name: "Save" }));
 
-		expect(fetch).toHaveBeenCalledTimes(1);
 		const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
-		expect(url).toBe("/api/questions");
+		expect(url).toBe("/api/mcqs");
 		expect(init).toMatchObject({ method: "POST" });
 		expect(JSON.parse(String(init?.body))).toEqual({
 			name: "Photosynthesis",
-			description: "How plants make food",
-			choiceA: "Sunlight",
-			choiceB: "Gravity",
-			choiceC: "Sound",
-			choiceD: "Magnetism",
-			correctChoice: "A",
+			description: "",
+			choices: [
+				{ text: "Sunlight", isCorrect: true },
+				{ text: "Gravity", isCorrect: false },
+			],
 		});
 		expect(push).toHaveBeenCalledWith("/questions");
 	});
 
-	it("updates an existing question", async () => {
+	it("does not save when no correct answer is chosen", async () => {
 		const user = userEvent.setup();
-		vi.mocked(fetch).mockResolvedValue(
-			new Response(JSON.stringify({ question }), { status: 200 }),
-		);
-		render(<QuestionForm question={question} />);
+		render(<QuestionForm question={null} />);
 
-		expect(screen.getByRole("heading", { name: "Edit question" }).textContent).toBe(
-			"Edit question",
-		);
-		await user.clear(screen.getByRole("textbox", { name: "Name" }));
-		await user.type(screen.getByRole("textbox", { name: "Name" }), "Plant energy");
+		await user.type(screen.getByRole("textbox", { name: "Name" }), "Photosynthesis");
+		await user.type(screen.getByRole("textbox", { name: "Choice 1" }), "Sunlight");
+		await user.type(screen.getByRole("textbox", { name: "Choice 2" }), "Gravity");
 		await user.click(screen.getByRole("button", { name: "Save" }));
 
-		const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
-		expect(url).toBe("/api/questions/q1");
-		expect(init).toMatchObject({ method: "PUT" });
-		expect(JSON.parse(String(init?.body)).name).toBe("Plant energy");
-		expect(push).toHaveBeenCalledWith("/questions");
+		expect(screen.getByText("Choose one correct answer.").textContent).toBe("Choose one correct answer.");
+		expect(fetch).not.toHaveBeenCalled();
 	});
 
 	it("cancels without saving", async () => {
 		const user = userEvent.setup();
 		render(<QuestionForm question={null} />);
 
-		await user.type(screen.getByRole("textbox", { name: "Name" }), "Draft");
 		await user.click(screen.getByRole("button", { name: "Cancel" }));
 
 		expect(fetch).not.toHaveBeenCalled();

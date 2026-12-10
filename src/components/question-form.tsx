@@ -21,41 +21,62 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-	fieldErrors,
-	questionSchema,
-	type Question,
-} from "@/lib/validation/questions";
+import { fieldErrors, mcqSchema, type Mcq } from "@/lib/validation/mcqs";
 
-const letters = ["A", "B", "C", "D"] as const;
-
-type ChoiceKey = "choiceA" | "choiceB" | "choiceC" | "choiceD";
-
-const choiceKeys: Record<(typeof letters)[number], ChoiceKey> = {
-	A: "choiceA",
-	B: "choiceB",
-	C: "choiceC",
-	D: "choiceD",
+type DraftChoice = {
+	key: string;
+	id?: string;
+	text: string;
+	isCorrect: boolean;
 };
 
-export function QuestionForm({ question }: { question: Question | null }) {
+function startingChoices(question: Mcq | null): DraftChoice[] {
+	if (!question) {
+		return [
+			{ key: "choice-1", text: "", isCorrect: false },
+			{ key: "choice-2", text: "", isCorrect: false },
+		];
+	}
+	return question.choices.map((choice) => ({
+		key: choice.id,
+		id: choice.id,
+		text: choice.text,
+		isCorrect: choice.isCorrect,
+	}));
+}
+
+export function QuestionForm({ question }: { question: Mcq | null }) {
 	const router = useRouter();
 	const editing = question !== null;
 	const [name, setName] = useState(question?.name ?? "");
 	const [description, setDescription] = useState(question?.description ?? "");
-	const [choices, setChoices] = useState({
-		choiceA: question?.choiceA ?? "",
-		choiceB: question?.choiceB ?? "",
-		choiceC: question?.choiceC ?? "",
-		choiceD: question?.choiceD ?? "",
-	});
-	const [correctChoice, setCorrectChoice] = useState(question?.correctChoice ?? "");
+	const [choices, setChoices] = useState<DraftChoice[]>(() => startingChoices(question));
 	const [messages, setMessages] = useState<Record<string, string>>({});
 	const [formError, setFormError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 
-	function setChoice(key: ChoiceKey, value: string) {
-		setChoices((current) => ({ ...current, [key]: value }));
+	function updateChoice(key: string, text: string) {
+		setChoices((current) =>
+			current.map((choice) => (choice.key === key ? { ...choice, text } : choice)),
+		);
+	}
+
+	function markCorrect(key: string) {
+		setChoices((current) =>
+			current.map((choice) => ({ ...choice, isCorrect: choice.key === key })),
+		);
+	}
+
+	function addChoice() {
+		setChoices((current) =>
+			current.length >= 6
+				? current
+				: [...current, { key: crypto.randomUUID(), text: "", isCorrect: false }],
+		);
+	}
+
+	function removeChoice(key: string) {
+		setChoices((current) => (current.length <= 2 ? current : current.filter((choice) => choice.key !== key)));
 	}
 
 	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -63,11 +84,14 @@ export function QuestionForm({ question }: { question: Question | null }) {
 		setFormError(null);
 		setMessages({});
 
-		const parsed = questionSchema.safeParse({
+		const parsed = mcqSchema.safeParse({
 			name,
 			description,
-			...choices,
-			correctChoice,
+			choices: choices.map((choice) => ({
+				id: choice.id,
+				text: choice.text,
+				isCorrect: choice.isCorrect,
+			})),
 		});
 		if (!parsed.success) {
 			setMessages(fieldErrors(parsed.error));
@@ -75,14 +99,11 @@ export function QuestionForm({ question }: { question: Question | null }) {
 		}
 
 		setSaving(true);
-		const response = await fetch(
-			editing ? `/api/questions/${question.id}` : "/api/questions",
-			{
-				method: editing ? "PUT" : "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(parsed.data),
-			},
-		);
+		const response = await fetch(editing ? `/api/mcqs/${question.id}` : "/api/mcqs", {
+			method: editing ? "PUT" : "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(parsed.data),
+		});
 		setSaving(false);
 
 		if (response.status === 201 || response.status === 200) {
@@ -142,36 +163,46 @@ export function QuestionForm({ question }: { question: Question | null }) {
 							<FieldDescription>Optional. Shown next to the name in the list.</FieldDescription>
 							<FieldError>{messages.description}</FieldError>
 						</Field>
-						{letters.map((letter) => {
-							const key = choiceKeys[letter];
-							return (
-								<Field key={letter} data-invalid={messages[key] ? true : undefined}>
-									<FieldLabel htmlFor={`choice-${letter}`}>Choice {letter}</FieldLabel>
+						{choices.map((choice, index) => (
+							<Field key={choice.key} data-invalid={messages[`choices.${index}.text`] ? true : undefined}>
+								<FieldLabel htmlFor={`choice-${choice.key}`}>Choice {index + 1}</FieldLabel>
+								<div className="flex gap-2">
 									<Input
-										id={`choice-${letter}`}
-										name={key}
-										value={choices[key]}
-										onChange={(event) => setChoice(key, event.target.value)}
+										id={`choice-${choice.key}`}
+										value={choice.text}
+										onChange={(event) => updateChoice(choice.key, event.target.value)}
 									/>
-									<FieldError>{messages[key]}</FieldError>
-								</Field>
-							);
-						})}
+									{choices.length > 2 ? (
+										<Button type="button" variant="outline" onClick={() => removeChoice(choice.key)}>
+											Remove
+										</Button>
+									) : null}
+								</div>
+								<FieldError>{messages[`choices.${index}.text`]}</FieldError>
+							</Field>
+						))}
+						<Field>
+							<Button type="button" variant="outline" onClick={addChoice} disabled={choices.length >= 6}>
+								Add choice
+							</Button>
+							<FieldDescription>Start with two choices. You can add up to six.</FieldDescription>
+							<FieldError>{messages.choices}</FieldError>
+						</Field>
 						<FieldSet>
 							<FieldLegend variant="label">Correct answer</FieldLegend>
 							<FieldGroup className="gap-3">
-								{letters.map((letter) => (
-									<Field key={letter} orientation="horizontal">
+								{choices.map((choice, index) => (
+									<Field key={choice.key} orientation="horizontal">
 										<input
-											id={`correct-${letter}`}
+											id={`correct-${choice.key}`}
 											type="radio"
 											name="correctChoice"
-											value={letter}
-											checked={correctChoice === letter}
-											onChange={() => setCorrectChoice(letter)}
+											value={choice.key}
+											checked={choice.isCorrect}
+											onChange={() => markCorrect(choice.key)}
 											className="size-4 accent-primary"
 										/>
-										<FieldLabel htmlFor={`correct-${letter}`}>{letter}</FieldLabel>
+										<FieldLabel htmlFor={`correct-${choice.key}`}>Choice {index + 1}</FieldLabel>
 									</Field>
 								))}
 							</FieldGroup>

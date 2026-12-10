@@ -29,11 +29,11 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import type { Question } from "@/lib/validation/questions";
+import type { McqSummary } from "@/lib/validation/mcqs";
 
-export function QuestionList({ questions }: { questions: Question[] }) {
+export function QuestionList({ questions }: { questions: McqSummary[] }) {
 	const router = useRouter();
-	const [pendingDelete, setPendingDelete] = useState<Question | null>(null);
+	const [pendingDelete, setPendingDelete] = useState<McqSummary | null>(null);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
 
@@ -50,7 +50,7 @@ export function QuestionList({ questions }: { questions: Question[] }) {
 		}
 		setDeleting(true);
 		setDeleteError(null);
-		const response = await fetch(`/api/questions/${pendingDelete.id}`, {
+		const response = await fetch(`/api/mcqs/${pendingDelete.id}`, {
 			method: "DELETE",
 		});
 		setDeleting(false);
@@ -129,6 +129,11 @@ export function QuestionList({ questions }: { questions: Question[] }) {
 													render={<Link href={`/questions/${question.id}`} />}
 												>
 													Preview
+												</DropdownMenuItem>
+												<DropdownMenuItem
+													render={<Link href={`/questions/${question.id}/try`} />}
+												>
+													Try
 												</DropdownMenuItem>
 												<DropdownMenuSeparator />
 												<DropdownMenuItem
