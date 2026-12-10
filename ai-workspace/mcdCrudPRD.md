@@ -28,7 +28,7 @@ We believe that a shared question, a separate list of two to six choices, and a 
 - A teacher id on a question or an attempt. The bank stays shared.
 - Listing or grading a history of attempts. One attempt is stored and the try page shows that single result.
 - More than one correct choice.
-- Remote migration apply, and any deploy.
+- Agents deploying, or applying a remote migration, unless the user asks. The user deployed this feature and applied `0004` on the remote database.
 
 ### Cut
 
@@ -83,7 +83,7 @@ Migration workflow:
 
 1. Create the migration with `npx wrangler d1 migrations create marksquizmaker create-mcq-tables`.
 2. Apply it locally with `npx wrangler d1 migrations apply marksquizmaker --local`.
-3. Do not run `migrations apply` with `--remote`.
+3. Agents do not run `migrations apply` with `--remote` unless the user asks. The user applied the pending migrations, including `0004`, to the remote database and verified the deployed app.
 
 The earlier `0002_create-questions.sql` migration stays in history. `0003_create-mcq-tables.sql` drops `questions` and creates the three tables. `0004_rename-mcq-description-to-question.sql` renames `mcqs.description` to `mcqs.question`. Do not edit `0002` or `0003` after they have been applied.
 
@@ -453,7 +453,7 @@ An update clears `is_correct` and shifts `position` by 100 before writing the fi
 
 ### External Dependencies
 
-- Cloudflare D1 — SQLite database for `mcqs`, `mcq_choices`, and `mcq_attempts`. The binding `DB` already exists. Agents apply migrations locally only.
+- Cloudflare D1 — SQLite database for `mcqs`, `mcq_choices`, and `mcq_attempts`. The binding `DB` already exists. Agents apply new migrations locally only unless the user asks for the remote database.
 
 ### Internal Dependencies
 
@@ -532,14 +532,15 @@ An update clears `is_correct` and shifts `position` by 100 before writing the fi
 
 **Last Updated**: December 10, 2026
 **Current Phase**: Phase 4 - Pages
-**Status**: COMPLETED, with one open acceptance criterion
-**Next Steps**: Any change to this feature starts with a failing test. Do not start a different feature until the user directs it. Migrations `0003` and `0004` have been applied locally only. `0004` renames `description` to `question`. Apply `0004` on the remote database before deploying this change.
+**Status**: COMPLETED and verified in production. One acceptance criterion stays open: the first implementation did not record a red test run.
+**Next Steps**: This feature is done. Do not start a different feature until the user directs it. Any later change starts with a failing test.
 
 Evidence:
 
 - `npm test` — 22 files, 68 tests passed, after `description` was renamed to `question`. The rename tests were red first.
 - `npm run lint` succeeded.
 - `npm run build` succeeded. The route list includes the MCQ API routes and `/questions`, `/questions/new`, `/questions/[id]`, `/questions/[id]/edit`, and `/questions/[id]/try`.
-- Browser walkthrough on `npm run dev`: a new question started with two choices, a third choice was added, and save landed on `/questions` with the name and description in the table. Try did not show the correct choice. Submitting a wrong choice showed "Incorrect."
-- Local migrations `0003_create-mcq-tables.sql` and `0004_rename-mcq-description-to-question.sql` applied with `--local`. The remote database was not migrated.
-- The red-before-green run for these tests was not recorded. That acceptance criterion stays open.
+- Browser walkthrough on `npm run dev`: a new question started with two choices, a third choice was added, and save landed on `/questions` with the name and question in the table. Try did not show the correct choice. Submitting a wrong choice showed "Incorrect."
+- Local migrations `0003_create-mcq-tables.sql` and `0004_rename-mcq-description-to-question.sql` applied with `--local`. The user applied the pending remote migrations, including `0004`, and deployed.
+- Production check on December 10, 2026: the user tested the deployed app and reported that it looks good.
+- The red-before-green run for the first implementation was not recorded. That acceptance criterion stays open. The `question` rename did start from a failing test.
