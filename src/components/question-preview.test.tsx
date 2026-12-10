@@ -7,7 +7,7 @@ import type { Mcq } from "@/lib/validation/mcqs";
 const question: Mcq = {
 	id: "q1",
 	name: "Photosynthesis",
-	description: "How plants make food",
+	question: "How plants make food",
 	createdAt: "2026-12-10 12:00:00",
 	updatedAt: "2026-12-10 12:00:00",
 	choices: [
@@ -21,6 +21,7 @@ describe("question preview", () => {
 		render(<QuestionPreview question={question} />);
 
 		expect(screen.getByRole("heading", { name: "Photosynthesis" }).textContent).toBe("Photosynthesis");
+		expect(screen.getByText("How plants make food").textContent).toBe("How plants make food");
 		const sunlight = screen.getByText("Sunlight").closest("li");
 		expect(sunlight?.textContent).toContain("Sunlight");
 		expect(sunlight?.textContent).toContain("Correct");

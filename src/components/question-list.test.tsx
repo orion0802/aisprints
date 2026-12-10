@@ -30,7 +30,7 @@ vi.mock("next/link", () => ({
 const question: McqSummary = {
 	id: "q1",
 	name: "Photosynthesis",
-	description: "How plants make food",
+	question: "How plants make food",
 	createdAt: "2026-12-10 12:00:00",
 	updatedAt: "2026-12-10 12:00:00",
 };
@@ -41,9 +41,10 @@ describe("question list", () => {
 		vi.stubGlobal("fetch", vi.fn());
 	});
 
-	it("lists the name and description and links to a new question", () => {
+	it("lists the name and question and links to a new question", () => {
 		render(<QuestionList questions={[question]} />);
 
+		expect(screen.getByRole("columnheader", { name: "Question" }).textContent).toBe("Question");
 		expect(screen.getByRole("cell", { name: "Photosynthesis" }).textContent).toBe(
 			"Photosynthesis",
 		);

@@ -52,7 +52,7 @@ Database name: `marksquizmaker`. Wrangler binding: `DB`.
 CREATE TABLE mcqs (
   id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   name TEXT NOT NULL,
-  description TEXT NOT NULL DEFAULT '',
+  question TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -85,7 +85,7 @@ Migration workflow:
 2. Apply it locally with `npx wrangler d1 migrations apply marksquizmaker --local`.
 3. Do not run `migrations apply` with `--remote`.
 
-The earlier `0002_create-questions.sql` migration stays in history. `0003_create-mcq-tables.sql` drops `questions` and creates the three tables. Do not edit `0002` after it has been applied.
+The earlier `0002_create-questions.sql` migration stays in history. `0003_create-mcq-tables.sql` drops `questions` and creates the three tables. `0004_rename-mcq-description-to-question.sql` renames `mcqs.description` to `mcqs.question`. Do not edit `0002` or `0003` after they have been applied.
 
 ### API Endpoints
 
@@ -96,7 +96,7 @@ Field rules for a question body:
 | Field | Rule |
 |---|---|
 | Name | Required, trimmed, 1–200 characters |
-| Description | Optional, trimmed, at most 500 characters |
+| Question | Required, trimmed, 1–500 characters |
 | Choices | 2 to 6 items |
 | Choice text | Required, trimmed, 1–200 characters |
 | Correct answer | Exactly one choice has `isCorrect: true` |
@@ -110,7 +110,7 @@ Creates one question and its choices.
 ```json
 {
   "name": "Photosynthesis",
-  "description": "How plants make food",
+  "question": "How plants make food",
   "choices": [
     { "text": "Sunlight", "isCorrect": true },
     { "text": "Gravity", "isCorrect": false }
@@ -120,13 +120,13 @@ Creates one question and its choices.
 
 **Response:**
 
-- Success (201): `{ "question": { "id", "name", "description", "createdAt", "updatedAt", "choices" } }`
+- Success (201): `{ "question": { "id", "name", "question", "createdAt", "updatedAt", "choices" } }`
 - Error (400): `{ "error": "Validation failed", "fields": { "<field>": "<message>" } }`
 - Error (500): `{ "error": "Unable to save question" }`
 
 #### PUT /api/mcqs/[id]
 
-Updates the name, description, and choices. A choice that includes its `id` is updated in place. A choice without an `id` is inserted. A previous choice omitted from the body is deleted. Positions are rewritten from the array order. `updated_at` is set on the question.
+Updates the name, question, and choices. A choice that includes its `id` is updated in place. A choice without an `id` is inserted. A previous choice omitted from the body is deleted. Positions are rewritten from the array order. `updated_at` is set on the question.
 
 **Request Body:** the same object as create. Existing choices may include `id`.
 
@@ -177,7 +177,7 @@ shadcn/ui components already in the repo: `badge`, `button`, `card`, `dialog`, `
 - Server page loads summaries from `listMcqs` and renders the client `QuestionList`.
 - Heading "Questions" and the sentence "Shared multiple-choice question bank."
 - A "Create question" link to `/questions/new`, and the existing "Log out" button.
-- shadcn table columns: Name, Description, Actions. An empty description shows an em dash. An empty bank shows "No questions yet."
+- shadcn table columns: Name, Question, Actions. An empty question shows an em dash. An empty bank shows "No questions yet."
 - Actions is a ghost icon button of three vertical ellipses, labeled "Actions for {name}". The menu items are Edit (`/questions/{id}/edit`), Preview (`/questions/{id}`), Try (`/questions/{id}/try`), and Delete.
 - Delete opens a confirmation dialog. Confirm sends `DELETE /api/mcqs/{id}` and refreshes the list.
 
@@ -185,21 +185,21 @@ shadcn/ui components already in the repo: `badge`, `button`, `card`, `dialog`, `
 
 - Both render `QuestionForm`. Edit loads the question with `getMcq` and returns not found when the id is missing.
 - Card title "New question" or "Edit question".
-- Fields: name, description, then the choices. The form starts with two empty choices. "Add choice" appends one, up to six. "Remove" appears only when more than two choices are present.
+- Fields: name, question, then the choices. The form starts with two empty choices. "Add choice" appends one, up to six. "Remove" appears only when more than two choices are present.
 - "Correct answer" is a radio group with one radio per choice.
 - "Save" validates, then `POST /api/mcqs` or `PUT /api/mcqs/{id}`. Success navigates to `/questions`.
 - "Cancel" navigates to `/questions` and does not call `fetch`.
-- A missing correct answer shows "Choose one correct answer." A blank choice shows "Enter a choice." A 500 shows "Something went wrong. Please try again."
+- A missing correct answer shows "Choose one correct answer." A blank question shows "Enter a question." A blank choice shows "Enter a choice." A 500 shows "Something went wrong. Please try again."
 
 #### Preview (`/questions/{id}`)
 
-- Shows the name, the description when it is non-empty, and every choice in position order.
+- Shows the name, the question, and every choice in position order.
 - The correct choice is marked with a "Correct" badge.
 - A "Back" link returns to `/questions`.
 
 #### Try (`/questions/{id}/try`)
 
-- Shows the name, the description, and the choice text. It does not show which choice is correct.
+- Shows the name, the question, and the choice text. It does not show which choice is correct.
 - "Submit answer" posts `{ choiceId }` to `POST /api/mcqs/{id}/attempts`.
 - A correct attempt shows "Correct." An incorrect attempt shows "Incorrect."
 - Submitting with no selection shows "Choose an answer." and does not call `fetch`.
@@ -241,7 +241,7 @@ Each phase lists the tests first, then the implementation that turns them green.
 These read the migration file. They do not connect to D1.
 
 1. A migration file matching `*create-mcq-tables.sql` drops `questions` if it exists and creates `mcqs`, `mcq_choices`, and `mcq_attempts`.
-2. `mcqs` has `name`, `description`, `created_at`, and `updated_at`. Choices reference `mcqs`. Attempts reference both `mcqs` and `mcq_choices` and store `is_correct`.
+2. `mcqs` has `name`, `description`, `created_at`, and `updated_at`. Choices reference `mcqs`. Attempts reference both `mcqs` and `mcq_choices` and store `is_correct`. A later migration renames `description` to `question`.
 
 **Tasks**:
 
@@ -339,7 +339,7 @@ Route tests import the handler, pass a `Request`, and mock the service.
 
 `src/components/question-list.test.tsx`:
 
-1. The table shows the name and description, and "Create question" points at `/questions/new`.
+1. The table shows the name and question, and "Create question" points at `/questions/new`.
 2. An empty list shows "No questions yet."
 3. The actions menu links to edit, preview, and try.
 4. Delete confirms, sends `DELETE /api/mcqs/{id}`, and refreshes the list.
@@ -432,7 +432,7 @@ An update clears `is_correct` and shifts `position` by 100 before writing the fi
 - [x] Updating a question changes the name, sets `updated_at`, and keeps choice ids that were sent back.
 - [x] An attempt stores the selected choice id and the correctness copied from that choice.
 - [x] The attempt request body does not include `isCorrect`.
-- [x] `/questions` lists name and description and opens edit, preview, try, and delete from the actions menu.
+- [x] `/questions` lists name and question and opens edit, preview, try, and delete from the actions menu.
 - [x] Create and edit show Save and Cancel. Cancel does not save.
 - [x] The form starts with two choices and can add choices up to six.
 - [x] Preview marks the correct choice. Try does not reveal it before submit.
@@ -522,6 +522,7 @@ An update clears `is_correct` and shifts `position` by 100 before writing the fi
 ## Decisions
 
 - **Three tables.** `mcqs` is the question. `mcq_choices` is the answer list. `mcq_attempts` is one try. The wide `questions` table from `0002_create-questions.sql` is dropped by `0003`.
+- **Question, not description.** `mcqs.question` is the prompt. `name` stays the short label. `0004` renames the original `description` column. The prompt is required and at most 500 characters.
 - **Two to six choices, one correct.** The form starts at two. The schema rejects fewer than two, more than six, and any count of correct choices other than one.
 - **Service then routes.** `src/lib/services/mcqs.ts` is the database boundary, same as `src/lib/services/users.ts` for accounts. Routes validate with Zod and call the service.
 - **Try versus preview.** Preview shows the correct badge. Try records an attempt and only then says correct or incorrect.
@@ -532,13 +533,13 @@ An update clears `is_correct` and shifts `position` by 100 before writing the fi
 **Last Updated**: December 10, 2026
 **Current Phase**: Phase 4 - Pages
 **Status**: COMPLETED, with one open acceptance criterion
-**Next Steps**: Any change to this feature starts with a failing test. Do not start a different feature until the user directs it. The migration has been applied locally only.
+**Next Steps**: Any change to this feature starts with a failing test. Do not start a different feature until the user directs it. Migrations `0003` and `0004` have been applied locally only. `0004` renames `description` to `question`. Apply `0004` on the remote database before deploying this change.
 
 Evidence:
 
-- `npm test` — 22 files, 66 tests passed, after the three-table service, routes, and pages were in place.
+- `npm test` — 22 files, 68 tests passed, after `description` was renamed to `question`. The rename tests were red first.
 - `npm run lint` succeeded.
 - `npm run build` succeeded. The route list includes the MCQ API routes and `/questions`, `/questions/new`, `/questions/[id]`, `/questions/[id]/edit`, and `/questions/[id]/try`.
 - Browser walkthrough on `npm run dev`: a new question started with two choices, a third choice was added, and save landed on `/questions` with the name and description in the table. Try did not show the correct choice. Submitting a wrong choice showed "Incorrect."
-- Local migration `0003_create-mcq-tables.sql` applied with `--local`. Nothing was deployed.
+- Local migrations `0003_create-mcq-tables.sql` and `0004_rename-mcq-description-to-question.sql` applied with `--local`. The remote database was not migrated.
 - The red-before-green run for these tests was not recorded. That acceptance criterion stays open.

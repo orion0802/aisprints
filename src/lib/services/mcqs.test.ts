@@ -45,7 +45,7 @@ function createFakeDb(options: {
 
 const input = {
 	name: "Photosynthesis",
-	description: "How plants make food",
+	question: "How plants make food",
 	choices: [
 		{ text: "Sunlight", isCorrect: true },
 		{ text: "Gravity", isCorrect: false },
@@ -55,7 +55,7 @@ const input = {
 const mcqRow = {
 	id: "q1",
 	name: input.name,
-	description: input.description,
+	question: input.question,
 	created_at: "2026-12-10 12:00:00",
 	updated_at: "2026-12-10 12:00:00",
 };
@@ -79,7 +79,12 @@ describe("mcq service", () => {
 
 		const questions = await listMcqs(db);
 
-		expect(questions[0]).toMatchObject({ id: "q1", name: "Photosynthesis" });
+		expect(questions[0]).toMatchObject({
+			id: "q1",
+			name: "Photosynthesis",
+			question: "How plants make food",
+		});
+		expect(calls[0]?.sql).toMatch(/select[\s\S]*\bquestion\b/i);
 		expect(questions[0]).not.toHaveProperty("choices");
 		expect(calls[0]?.sql).toMatch(/from\s+mcqs/i);
 		expect(calls[0]?.sql).toMatch(/order\s+by\s+created_at\s+desc/i);
@@ -104,7 +109,9 @@ describe("mcq service", () => {
 		const choiceInserts = inserts.slice(1);
 
 		expect(mcqInsert?.sql).toMatch(/insert\s+into\s+mcqs/i);
+		expect(mcqInsert?.sql).toMatch(/\bquestion\b/i);
 		expect(mcqInsert?.args[1]).toBe("Photosynthesis");
+		expect(mcqInsert?.args[2]).toBe("How plants make food");
 		expect(choiceInserts).toHaveLength(2);
 		expect(choiceInserts[0]?.sql).toMatch(/insert\s+into\s+mcq_choices/i);
 		expect(choiceInserts[0]?.args[1]).toBe(mcqInsert?.args[0]);
@@ -140,7 +147,9 @@ describe("mcq service", () => {
 
 		const batch = calls.filter((call) => call.method === "batch");
 		expect(batch[0]?.sql).toMatch(/updated_at\s*=\s*datetime\('now'\)/i);
+		expect(batch[0]?.sql).toMatch(/\bquestion\s*=/i);
 		expect(batch[0]?.args[0]).toBe("Plant energy");
+		expect(batch[0]?.args[1]).toBe("How plants make food");
 		expect(batch.some((call) => /position\s*=\s*position\s*\+\s*100/i.test(call.sql))).toBe(true);
 		expect(updated).not.toBeNull();
 		await expect(updateMcq(db, "missing", input)).resolves.toBeNull();

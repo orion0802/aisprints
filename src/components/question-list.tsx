@@ -86,7 +86,7 @@ export function QuestionList({ questions }: { questions: McqSummary[] }) {
 					<TableHeader>
 						<TableRow>
 							<TableHead>Name</TableHead>
-							<TableHead>Description</TableHead>
+							<TableHead>Question</TableHead>
 							<TableHead className="w-16 text-right">Actions</TableHead>
 						</TableRow>
 					</TableHeader>
@@ -104,7 +104,7 @@ export function QuestionList({ questions }: { questions: McqSummary[] }) {
 										{question.name}
 									</TableCell>
 									<TableCell className="max-w-md text-muted-foreground whitespace-normal">
-										{question.description || "—"}
+										{question.question || "—"}
 									</TableCell>
 									<TableCell className="text-right">
 										<DropdownMenu>

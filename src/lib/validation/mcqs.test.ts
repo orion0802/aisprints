@@ -4,7 +4,7 @@ import { mcqSchema } from "@/lib/validation/mcqs";
 
 const valid = {
 	name: "Photosynthesis",
-	description: "How plants make food",
+	question: "How plants make food",
 	choices: [
 		{ text: "Sunlight", isCorrect: true },
 		{ text: "Gravity", isCorrect: false },
@@ -14,6 +14,14 @@ const valid = {
 describe("mcq schema", () => {
 	it("parses a question with two choices and one correct answer", () => {
 		expect(mcqSchema.parse(valid)).toEqual(valid);
+	});
+
+	it("rejects a blank question", () => {
+		const parsed = mcqSchema.safeParse({ ...valid, question: "   " });
+		expect(parsed.success).toBe(false);
+		if (!parsed.success) {
+			expect(parsed.error.issues.some((issue) => issue.message === "Enter a question.")).toBe(true);
+		}
 	});
 
 	it("accepts up to six choices", () => {

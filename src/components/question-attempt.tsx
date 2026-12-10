@@ -22,7 +22,7 @@ export function QuestionAttempt({
 	question: {
 		id: string;
 		name: string;
-		description: string;
+		question: string;
 		choices: AttemptChoice[];
 	};
 }) {
@@ -62,7 +62,7 @@ export function QuestionAttempt({
 		<Card>
 			<CardHeader>
 				<h1 className="font-heading text-base leading-snug font-medium">{question.name}</h1>
-				{question.description ? <CardDescription>{question.description}</CardDescription> : null}
+				<CardDescription>{question.question}</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<form onSubmit={onSubmit}>

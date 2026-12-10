@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 const question: Mcq = {
 	id: "q1",
 	name: "Photosynthesis",
-	description: "How plants make food",
+	question: "How plants make food",
 	createdAt: "2026-12-10 12:00:00",
 	updatedAt: "2026-12-10 12:00:00",
 	choices: [
@@ -44,6 +44,7 @@ describe("question form", () => {
 		render(<QuestionForm question={null} />);
 
 		await user.type(screen.getByRole("textbox", { name: "Name" }), "Photosynthesis");
+		await user.type(screen.getByRole("textbox", { name: "Question" }), "How plants make food");
 		await user.type(screen.getByRole("textbox", { name: "Choice 1" }), "Sunlight");
 		await user.type(screen.getByRole("textbox", { name: "Choice 2" }), "Gravity");
 		await user.click(screen.getByRole("radio", { name: "Choice 1" }));
@@ -54,7 +55,7 @@ describe("question form", () => {
 		expect(init).toMatchObject({ method: "POST" });
 		expect(JSON.parse(String(init?.body))).toEqual({
 			name: "Photosynthesis",
-			description: "",
+			question: "How plants make food",
 			choices: [
 				{ text: "Sunlight", isCorrect: true },
 				{ text: "Gravity", isCorrect: false },
@@ -68,6 +69,7 @@ describe("question form", () => {
 		render(<QuestionForm question={null} />);
 
 		await user.type(screen.getByRole("textbox", { name: "Name" }), "Photosynthesis");
+		await user.type(screen.getByRole("textbox", { name: "Question" }), "How plants make food");
 		await user.type(screen.getByRole("textbox", { name: "Choice 1" }), "Sunlight");
 		await user.type(screen.getByRole("textbox", { name: "Choice 2" }), "Gravity");
 		await user.click(screen.getByRole("button", { name: "Save" }));

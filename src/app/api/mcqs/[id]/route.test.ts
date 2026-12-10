@@ -17,7 +17,7 @@ vi.mock("@/lib/services/mcqs", () => ({
 
 const input = {
 	name: "Photosynthesis",
-	description: "How plants make food",
+	question: "How plants make food",
 	choices: [
 		{ text: "Sunlight", isCorrect: true },
 		{ text: "Gravity", isCorrect: false },

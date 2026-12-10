@@ -13,10 +13,11 @@ const choiceSchema = z.object({
 export const mcqSchema = z
 	.object({
 		name: requiredText("Enter a name.", 200, "Name must be 200 characters or fewer."),
-		description: z
-			.string()
-			.trim()
-			.max(500, "Description must be 500 characters or fewer."),
+		question: requiredText(
+			"Enter a question.",
+			500,
+			"Question must be 500 characters or fewer.",
+		),
 		choices: z
 			.array(choiceSchema)
 			.min(2, "Add at least two choices.")
@@ -50,7 +51,7 @@ export type McqChoice = {
 export type McqSummary = {
 	id: string;
 	name: string;
-	description: string;
+	question: string;
 	createdAt: string;
 	updatedAt: string;
 };

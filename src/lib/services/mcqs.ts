@@ -3,7 +3,7 @@ import type { Mcq, McqAttempt, McqInput, McqSummary } from "@/lib/validation/mcq
 type McqRow = {
 	id: string;
 	name: string;
-	description: string;
+	question: string;
 	created_at: string;
 	updated_at: string;
 };
@@ -32,7 +32,7 @@ function toSummary(row: McqRow): McqSummary {
 	return {
 		id: row.id,
 		name: row.name,
-		description: row.description,
+		question: row.question,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
 	};
@@ -74,7 +74,7 @@ async function choicesFor(db: D1Database, mcqId: string) {
 export async function listMcqs(db: D1Database): Promise<McqSummary[]> {
 	const result = await db
 		.prepare(
-			`SELECT id, name, description, created_at, updated_at
+			`SELECT id, name, question, created_at, updated_at
        FROM mcqs
        ORDER BY created_at DESC, id DESC`,
 		)
@@ -86,7 +86,7 @@ export async function listMcqs(db: D1Database): Promise<McqSummary[]> {
 export async function getMcq(db: D1Database, id: string): Promise<Mcq | null> {
 	const result = await db
 		.prepare(
-			`SELECT id, name, description, created_at, updated_at
+			`SELECT id, name, question, created_at, updated_at
        FROM mcqs
        WHERE id = ?1`,
 		)
@@ -106,10 +106,10 @@ export async function createMcq(db: D1Database, input: McqInput): Promise<Mcq> {
 	const statements: D1PreparedStatement[] = [
 		db
 			.prepare(
-				`INSERT INTO mcqs (id, name, description)
+				`INSERT INTO mcqs (id, name, question)
          VALUES (?1, ?2, ?3)`,
 			)
-			.bind(id, input.name, input.description),
+			.bind(id, input.name, input.question),
 	];
 
 	input.choices.forEach((choice, index) => {
@@ -152,11 +152,11 @@ export async function updateMcq(
 			.prepare(
 				`UPDATE mcqs
          SET name = ?1,
-             description = ?2,
+             question = ?2,
              updated_at = datetime('now')
          WHERE id = ?3`,
 			)
-			.bind(input.name, input.description, id),
+			.bind(input.name, input.question, id),
 		db
 			.prepare(
 				`UPDATE mcq_choices

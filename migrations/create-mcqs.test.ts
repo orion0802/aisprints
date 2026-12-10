@@ -35,4 +35,15 @@ describe("mcq migration", () => {
 		expect(sql).toMatch(/choice_id\s+text\s+not\s+null\s+references\s+mcq_choices/);
 		expect(sql).toMatch(/is_correct\s+integer\s+not\s+null/);
 	});
+
+	it("renames the mcq description column to question", () => {
+		const migrationsDir = path.join(root, "migrations");
+		const names = readdirSync(migrationsDir).filter((name) => name.endsWith(".sql"));
+		const sql = names
+			.map((name) => readFileSync(path.join(migrationsDir, name), "utf8"))
+			.join("\n")
+			.toLowerCase();
+
+		expect(sql).toMatch(/alter\s+table\s+mcqs\s+rename\s+column\s+description\s+to\s+question/);
+	});
 });

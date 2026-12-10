@@ -49,7 +49,7 @@ export function QuestionForm({ question }: { question: Mcq | null }) {
 	const router = useRouter();
 	const editing = question !== null;
 	const [name, setName] = useState(question?.name ?? "");
-	const [description, setDescription] = useState(question?.description ?? "");
+	const [prompt, setPrompt] = useState(question?.question ?? "");
 	const [choices, setChoices] = useState<DraftChoice[]>(() => startingChoices(question));
 	const [messages, setMessages] = useState<Record<string, string>>({});
 	const [formError, setFormError] = useState<string | null>(null);
@@ -86,7 +86,7 @@ export function QuestionForm({ question }: { question: Mcq | null }) {
 
 		const parsed = mcqSchema.safeParse({
 			name,
-			description,
+			question: prompt,
 			choices: choices.map((choice) => ({
 				id: choice.id,
 				text: choice.text,
@@ -152,16 +152,15 @@ export function QuestionForm({ question }: { question: Mcq | null }) {
 							/>
 							<FieldError>{messages.name}</FieldError>
 						</Field>
-						<Field data-invalid={messages.description ? true : undefined}>
-							<FieldLabel htmlFor="question-description">Description</FieldLabel>
+						<Field data-invalid={messages.question ? true : undefined}>
+							<FieldLabel htmlFor="question-prompt">Question</FieldLabel>
 							<Textarea
-								id="question-description"
-								name="description"
-								value={description}
-								onChange={(event) => setDescription(event.target.value)}
+								id="question-prompt"
+								name="question"
+								value={prompt}
+								onChange={(event) => setPrompt(event.target.value)}
 							/>
-							<FieldDescription>Optional. Shown next to the name in the list.</FieldDescription>
-							<FieldError>{messages.description}</FieldError>
+							<FieldError>{messages.question}</FieldError>
 						</Field>
 						{choices.map((choice, index) => (
 							<Field key={choice.key} data-invalid={messages[`choices.${index}.text`] ? true : undefined}>

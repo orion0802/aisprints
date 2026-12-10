@@ -26,7 +26,7 @@ describe("questions page", () => {
 			{
 				id: "q1",
 				name: "Photosynthesis",
-				description: "",
+				question: "How plants make food",
 				createdAt: "2026-12-10 12:00:00",
 				updatedAt: "2026-12-10 12:00:00",
 			},

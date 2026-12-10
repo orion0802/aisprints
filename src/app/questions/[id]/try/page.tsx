@@ -32,7 +32,7 @@ export default async function TryQuestionPage({
 					question={{
 						id: question.id,
 						name: question.name,
-						description: question.description,
+						question: question.question,
 						choices: question.choices.map((choice) => ({
 							id: choice.id,
 							text: choice.text,

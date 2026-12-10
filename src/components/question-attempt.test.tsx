@@ -7,7 +7,7 @@ import { QuestionAttempt } from "@/components/question-attempt";
 const question = {
 	id: "q1",
 	name: "Photosynthesis",
-	description: "How plants make food",
+	question: "How plants make food",
 	choices: [
 		{ id: "c1", text: "Sunlight" },
 		{ id: "c2", text: "Gravity" },
@@ -31,6 +31,7 @@ describe("question attempt", () => {
 			),
 		);
 		render(<QuestionAttempt question={question} />);
+		expect(screen.getByText("How plants make food").textContent).toBe("How plants make food");
 
 		await user.click(screen.getByRole("radio", { name: "2. Gravity" }));
 		await user.click(screen.getByRole("button", { name: "Submit answer" }));
